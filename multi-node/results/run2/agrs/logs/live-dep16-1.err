@@ -1,0 +1,1 @@
+container "server" in pod "dep16-1" is waiting to start: ContainerCreating

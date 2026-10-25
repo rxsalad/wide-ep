@@ -1,0 +1,3 @@
+NAME                READY   STATUS    RESTARTS   AGE   IP              NODE                        NOMINATED NODE   READINESS GATES
+deepep-v2-dep16-0   1/1     Running   0          17m   10.154.11.208   rs-b300x8-gpu-pool-3wrhyo   <none>           <none>
+deepep-v2-dep16-1   1/1     Running   0          17m   10.154.11.96    rs-b300x8-gpu-pool-3wrhyj   <none>           <none>

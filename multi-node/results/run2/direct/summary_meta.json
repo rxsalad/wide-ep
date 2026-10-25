@@ -1,0 +1,18 @@
+{
+ "config": "direct",
+ "yaml": "dep16-deepep-v2-direct.yaml",
+ "sha256": "e435e5265f147ce2",
+ "ready_s": 1052,
+ "bench_s": 580,
+ "t0": [
+  10,
+  10
+ ],
+ "coverage_ok": true,
+ "log_errors": {
+  "deepep-v2-dep16-0": 0,
+  "deepep-v2-dep16-1": 0
+ },
+ "total_s": 1650,
+ "finished": "2026-10-24 16:18:48"
+}

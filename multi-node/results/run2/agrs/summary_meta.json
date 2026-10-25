@@ -1,0 +1,18 @@
+{
+ "config": "agrs",
+ "yaml": "dep16-agrs.yaml",
+ "sha256": "18faab6ee346c823",
+ "ready_s": 958,
+ "bench_s": 482,
+ "t0": [
+  10,
+  10
+ ],
+ "coverage_ok": true,
+ "log_errors": {
+  "dep16-0": 0,
+  "dep16-1": 0
+ },
+ "total_s": 1494,
+ "finished": "2026-10-24 15:23:08"
+}

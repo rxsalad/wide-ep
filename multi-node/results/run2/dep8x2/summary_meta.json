@@ -1,0 +1,18 @@
+{
+ "config": "dep8x2",
+ "yaml": "dep8x2.yaml",
+ "sha256": "b9b84a4af622e726",
+ "ready_s": 935,
+ "bench_s": 414,
+ "t0": [
+  10,
+  10
+ ],
+ "coverage_ok": true,
+ "log_errors": {
+  "dep8x2-0": 0,
+  "dep8x2-1": 0
+ },
+ "total_s": 1369,
+ "finished": "2026-10-24 16:42:18"
+}

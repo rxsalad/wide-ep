@@ -1,0 +1,148 @@
+# DEP8 x 2 + AgRs · DeepSeek-V3 FP8 · vLLM v0.32.0
+#   形态：两个独立的单节点 DEP8 实例（DP8 Attention + EP8 MoE），每 Pod 一个实例、独占一个节点的 8 卡；
+#     8 个 DP rank、每卡 32 个完整专家，MoE 每层 all-gather + 本地专家 + reduce-scatter（AgRs）。
+#   资源名：dep8x2。
+#   角色：独立副本基线（16 卡 = 两个副本），与 dep16 的两个 AgRs / DeepEP 配置做同口径比较。
+#   实测数据见 README.md。
+#
+# 部署：   kubectl apply -f dep8x2.yaml
+# 日志：   kubectl logs -f dep8x2-0
+# 验证：   kubectl exec dep8x2-0 -- curl -s localhost:8000/v1/models
+# 删除：   kubectl delete -f dep8x2.yaml
+#
+# 备注：
+#   - 后端固定 allgather_reducescatter（单节点实测最优：饱和 15,711 对 deepep_low_latency 13,337 tok/s）。
+#   - 精简版：去掉了 DeepEP v1 时代的构建流水线和 NVSHMEM 设置（AgRs 下本来就整段跳过，不影响实测配置）。
+#   - 压测走 Service（--host dep8x2-api）；预热按 Pod 各打 localhost（小请求量走 Service 会粘在一个实例上）。
+---
+# headless Service：StatefulSet 稳定 DNS（dep8x2-0.dep8x2-headless 等）。
+apiVersion: v1
+kind: Service
+metadata:
+  name: dep8x2-headless
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: dep8x2
+  ports:
+    - name: http
+      port: 8000
+---
+# 对外入口：连接级在两个独立实例间分流；高并发压测走这个 Service，客户端按并发开连接，两个实例近似均摊。
+apiVersion: v1
+kind: Service
+metadata:
+  name: dep8x2-api
+spec:
+  selector:
+    app: dep8x2
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dep8x2
+spec:
+  serviceName: dep8x2-headless
+  replicas: 2
+  # 两副本 = 两个独立实例；每个独占一个节点的 8 卡。
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: dep8x2
+  template:
+    metadata:
+      labels:
+        app: dep8x2
+      annotations:
+        # 8 张 RoCE 网卡挂进 Pod（每 GPU 一条 rail，GPU i <-> mlx5_2i；单节点实例不跨节点，挂载用于统一两个节点的网络配置）。
+        k8s.v1.cni.cncf.io/networks: >-
+          roce-net-fabric0@fabric0,
+          roce-net-fabric2@fabric2,
+          roce-net-fabric4@fabric4,
+          roce-net-fabric6@fabric6,
+          roce-net-fabric8@fabric8,
+          roce-net-fabric10@fabric10,
+          roce-net-fabric12@fabric12,
+          roce-net-fabric14@fabric14
+    spec:
+      nodeSelector:
+        doks.digitalocean.com/gpu-brand: nvidia
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      volumes:
+        # 节点本地缓存：HF 权重、vLLM / DeepGEMM / Triton JIT 缓存。Pod 重建不丢，节点回收即丢。
+        - name: root-cache
+          hostPath:
+            path: /root/.cache
+            type: DirectoryOrCreate
+        # NCCL / 多进程共享内存；容器默认值太小。
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Gi
+      containers:
+        - name: server
+          image: vllm/vllm-openai:v0.32.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          command: ["/bin/bash", "-lc"]
+          args:
+            - |
+              set -ex
+
+              # ---------- ① 环境 ----------
+              export GLOO_SOCKET_IFNAME=eth0
+              export NCCL_SOCKET_IFNAME=eth0
+              export NCCL_IB_GID_INDEX=3
+              # 单节点实例不走网卡，下面两项没有实际作用，仅为与多节点配置保持一致。
+              export NCCL_CROSS_NIC=1
+              export NCCL_PXN_DISABLE=1
+              export CUDA_CACHE_PATH=/root/.cache/nv-computecache
+              export TRITON_CACHE_DIR=/root/.cache/triton
+              export VLLM_ENGINE_READY_TIMEOUT_S=3600
+              echo "[dep8x2] $(hostname)"
+
+              # ---------- ② 权重（节点本地缓存，已缓存则秒过） ----------
+              hf download deepseek-ai/DeepSeek-V3
+
+              # ---------- ③ 起服（无跨节点 DP 参数：本 Pod 即完整实例；exec 让 vllm 成为容器主进程） ----------
+              # chat template 用绝对路径（0.32 的相对路径按 cwd 解析）。
+              COMMON="--trust-remote-code --enable-expert-parallel \
+                --data-parallel-size 8 --all2all-backend allgather_reducescatter \
+                --no-enable-prefix-caching --enable-auto-tool-choice \
+                --tool-call-parser deepseek_v3 \
+                --chat-template /vllm-workspace/examples/tool_chat_template_deepseekv3.jinja \
+                --reasoning-parser deepseek_v3"
+              exec vllm serve deepseek-ai/DeepSeek-V3 $COMMON
+          securityContext:
+            capabilities:
+              # 允许锁内存，供 RDMA 用；不需要 privileged。
+              add:
+                - IPC_LOCK
+          volumeMounts:
+            - name: root-cache
+              mountPath: /root/.cache
+            - name: dshm
+              mountPath: /dev/shm
+          resources:
+            # 每 Pod 独占一个节点的 8 GPU + 8 RoCE 网卡。
+            limits: &res
+              nvidia.com/gpu: "8"
+              rdma/fabric0: 10
+              rdma/fabric2: 10
+              rdma/fabric4: 10
+              rdma/fabric6: 10
+              rdma/fabric8: 10
+              rdma/fabric10: 10
+              rdma/fabric12: 10
+              rdma/fabric14: 10
+            requests: *res

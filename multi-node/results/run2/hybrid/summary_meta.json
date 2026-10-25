@@ -1,0 +1,18 @@
+{
+ "config": "hybrid",
+ "yaml": "dep16-deepep-v2-hybrid.yaml",
+ "sha256": "0ad0c0086129829a",
+ "ready_s": 1025,
+ "bench_s": 532,
+ "t0": [
+  10,
+  10
+ ],
+ "coverage_ok": true,
+ "log_errors": {
+  "deepep-v2-dep16-0": 0,
+  "deepep-v2-dep16-1": 0
+ },
+ "total_s": 1575,
+ "finished": "2026-10-24 15:50:09"
+}

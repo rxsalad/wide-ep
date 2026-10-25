@@ -1,0 +1,5 @@
+container "server" in pod "deepep-v2-dep16-1" is waiting to start: ContainerCreating
+container "server" in pod "deepep-v2-dep16-1" is waiting to start: ContainerCreating
+container "server" in pod "deepep-v2-dep16-1" is waiting to start: ContainerCreating
+container "server" in pod "deepep-v2-dep16-1" is waiting to start: ContainerCreating
+container "server" in pod "deepep-v2-dep16-1" is waiting to start: ContainerCreating

@@ -1,0 +1,104 @@
+[2026-10-24 14:58:14] run run2: configs agrs,hybrid,direct,dep8x2
+[2026-10-24 14:58:14] ===== config agrs start =====
+[2026-10-24 14:58:15] [agrs] pods present: ['dep16-0', 'dep16-1'] -> delete everything first
+[2026-10-24 14:58:48] [agrs] apply dep16-agrs.yaml (sha256 18faab6ee346c823)
+[2026-10-24 14:58:52] [agrs] waiting ready... 2s
+[2026-10-24 14:59:12] [agrs] live-log streamer for dep16-0 ended (rc=0), restart #1
+[2026-10-24 14:59:12] [agrs] live-log streamer for dep16-1 ended (rc=0), restart #1
+[2026-10-24 15:04:08] [agrs] waiting ready... 318s
+[2026-10-24 15:09:27] [agrs] waiting ready... 637s
+[2026-10-24 15:14:48] [agrs] ready after 958s
+[2026-10-24 15:15:04] [agrs] T0 correctness 10/10
+[2026-10-24 15:15:04] [agrs] warmup round 1: burst in=500 n=128
+[2026-10-24 15:15:19] [agrs] warmup round 1: burst in=1000 n=128
+[2026-10-24 15:15:33] [agrs] warmup round 1: burst in=4096 n=128
+[2026-10-24 15:16:02] [agrs] coverage after round 1: OK
+[2026-10-24 15:16:02] [agrs] warmup c1024 short run (500x128, n=2048), discarded
+[2026-10-24 15:16:57] [agrs] run T1_w2_500x512_c1024 rep 1 (seed 331)
+[2026-10-24 15:18:22] [agrs] -> 16259.6 tok/s, TPOT 50.8 ms, failed 0, pod split [1000.0, 1048.0], preempt [0.0, 0.0]
+[2026-10-24 15:18:34] [agrs] run T2_p4096x256_c256 rep 1 (seed 351)
+[2026-10-24 15:19:44] [agrs] -> 2128.2 tok/s, TPOT 62.85 ms, failed 0, pod split [183.0, 201.0], preempt [0.0, 0.0]
+[2026-10-24 15:19:57] [agrs] run T1_w2_500x512_c1024 rep 2 (seed 332)
+[2026-10-24 15:21:19] [agrs] -> 17024.9 tok/s, TPOT 48.87 ms, failed 0, pod split [1068.0, 980.0], preempt [0.0, 0.0]
+[2026-10-24 15:21:32] [agrs] run T1_w2_500x512_c1024 rep 3 (seed 333)
+[2026-10-24 15:22:56] [agrs] -> 16647.1 tok/s, TPOT 49.85 ms, failed 0, pod split [1004.0, 1044.0], preempt [0.0, 0.0]
+[2026-10-24 15:23:06] [agrs] warmup+tests took 482s (8.0 min)
+[2026-10-24 15:23:08] ===== config agrs DONE in 24 min, log errors {'dep16-0': 0, 'dep16-1': 0} =====
+[2026-10-24 15:23:08] [agrs] delete workload
+[2026-10-24 15:23:53] ===== config hybrid start =====
+[2026-10-24 15:23:54] [hybrid] apply dep16-deepep-v2-hybrid.yaml (sha256 0ad0c0086129829a)
+[2026-10-24 15:23:58] [hybrid] waiting ready... 2s
+[2026-10-24 15:24:18] [hybrid] live-log streamer for deepep-v2-dep16-0 ended (rc=0), restart #1
+[2026-10-24 15:24:18] [hybrid] live-log streamer for deepep-v2-dep16-1 ended (rc=0), restart #1
+[2026-10-24 15:29:13] [hybrid] waiting ready... 317s
+[2026-10-24 15:34:31] [hybrid] waiting ready... 635s
+[2026-10-24 15:39:51] [hybrid] waiting ready... 955s
+[2026-10-24 15:41:01] [hybrid] ready after 1025s
+[2026-10-24 15:41:15] [hybrid] T0 correctness 10/10
+[2026-10-24 15:41:15] [hybrid] warmup round 1: burst in=500 n=128
+[2026-10-24 15:41:31] [hybrid] warmup round 1: burst in=1000 n=128
+[2026-10-24 15:41:46] [hybrid] warmup round 1: burst in=4096 n=128
+[2026-10-24 15:42:21] [hybrid] coverage after round 1: OK
+[2026-10-24 15:42:21] [hybrid] warmup c1024 short run (500x128, n=2048), discarded
+[2026-10-24 15:43:24] [hybrid] run T1_w2_500x512_c1024 rep 1 (seed 331)
+[2026-10-24 15:44:58] [hybrid] -> 14168.5 tok/s, TPOT 61.11 ms, failed 0, pod split [1004.0, 1044.0], preempt [0.0, 0.0]
+[2026-10-24 15:45:10] [hybrid] run T2_p4096x256_c256 rep 1 (seed 351)
+[2026-10-24 15:46:27] [hybrid] -> 1887.8 tok/s, TPOT 78.37 ms, failed 0, pod split [174.0, 210.0], preempt [0.0, 0.0]
+[2026-10-24 15:46:39] [hybrid] run T1_w2_500x512_c1024 rep 2 (seed 332)
+[2026-10-24 15:48:12] [hybrid] -> 14507.4 tok/s, TPOT 59.34 ms, failed 0, pod split [1072.0, 976.0], preempt [0.0, 0.0]
+[2026-10-24 15:48:25] [hybrid] run T1_w2_500x512_c1024 rep 3 (seed 333)
+[2026-10-24 15:49:57] [hybrid] -> 14738.9 tok/s, TPOT 58.43 ms, failed 0, pod split [1020.0, 1028.0], preempt [0.0, 0.0]
+[2026-10-24 15:50:07] [hybrid] warmup+tests took 532s (8.9 min)
+[2026-10-24 15:50:09] ===== config hybrid DONE in 26 min, log errors {'deepep-v2-dep16-0': 0, 'deepep-v2-dep16-1': 0} =====
+[2026-10-24 15:50:09] [hybrid] delete workload
+[2026-10-24 15:51:17] ===== config direct start =====
+[2026-10-24 15:51:18] [direct] apply dep16-deepep-v2-direct.yaml (sha256 e435e5265f147ce2)
+[2026-10-24 15:51:21] [direct] waiting ready... 2s
+[2026-10-24 15:51:42] [direct] live-log streamer for deepep-v2-dep16-1 ended (rc=0), restart #1
+[2026-10-24 15:56:40] [direct] waiting ready... 320s
+[2026-10-24 16:01:58] [direct] waiting ready... 638s
+[2026-10-24 16:07:19] [direct] waiting ready... 959s
+[2026-10-24 16:08:51] [direct] ready after 1052s
+[2026-10-24 16:09:06] [direct] T0 correctness 10/10
+[2026-10-24 16:09:06] [direct] warmup round 1: burst in=500 n=128
+[2026-10-24 16:09:22] [direct] warmup round 1: burst in=1000 n=128
+[2026-10-24 16:09:39] [direct] warmup round 1: burst in=4096 n=128
+[2026-10-24 16:10:12] [direct] coverage after round 1: OK
+[2026-10-24 16:10:12] [direct] warmup c1024 short run (500x128, n=2048), discarded
+[2026-10-24 16:11:25] [direct] run T1_w2_500x512_c1024 rep 1 (seed 331)
+[2026-10-24 16:13:09] [direct] -> 12520.6 tok/s, TPOT 62.96 ms, failed 0, pod split [1006.0, 1042.0], preempt [0.0, 0.0]
+[2026-10-24 16:13:22] [direct] run T2_p4096x256_c256 rep 1 (seed 351)
+[2026-10-24 16:14:46] [direct] -> 1629.8 tok/s, TPOT 66.92 ms, failed 0, pod split [187.0, 197.0], preempt [0.0, 0.0]
+[2026-10-24 16:14:59] [direct] run T1_w2_500x512_c1024 rep 2 (seed 332)
+[2026-10-24 16:16:44] [direct] -> 12385.8 tok/s, TPOT 60.84 ms, failed 0, pod split [1050.0, 998.0], preempt [0.0, 0.0]
+[2026-10-24 16:16:56] [direct] run T1_w2_500x512_c1024 rep 3 (seed 333)
+[2026-10-24 16:18:36] [direct] -> 13301.4 tok/s, TPOT 58.79 ms, failed 0, pod split [1036.0, 1012.0], preempt [0.0, 0.0]
+[2026-10-24 16:18:46] [direct] warmup+tests took 580s (9.7 min)
+[2026-10-24 16:18:48] ===== config direct DONE in 27 min, log errors {'deepep-v2-dep16-0': 0, 'deepep-v2-dep16-1': 0} =====
+[2026-10-24 16:18:48] [direct] delete workload
+[2026-10-24 16:19:28] ===== config dep8x2 start =====
+[2026-10-24 16:19:28] [dep8x2] apply dep8x2.yaml (sha256 b9b84a4af622e726)
+[2026-10-24 16:19:32] [dep8x2] waiting ready... 2s
+[2026-10-24 16:19:52] [dep8x2] live-log streamer for dep8x2-0 ended (rc=0), restart #1
+[2026-10-24 16:19:52] [dep8x2] live-log streamer for dep8x2-1 ended (rc=0), restart #1
+[2026-10-24 16:24:48] [dep8x2] waiting ready... 318s
+[2026-10-24 16:30:07] [dep8x2] waiting ready... 636s
+[2026-10-24 16:35:05] [dep8x2] ready after 935s
+[2026-10-24 16:35:21] [dep8x2] T0 correctness 10/10
+[2026-10-24 16:35:21] [dep8x2] warmup round 1: burst in=500 n=128
+[2026-10-24 16:35:36] [dep8x2] warmup round 1: burst in=1000 n=128
+[2026-10-24 16:35:49] [dep8x2] warmup round 1: burst in=4096 n=128
+[2026-10-24 16:36:16] [dep8x2] coverage after round 1: OK
+[2026-10-24 16:36:16] [dep8x2] warmup c1024 short run (500x128, n=2048), discarded
+[2026-10-24 16:37:03] [dep8x2] run T1_w2_500x512_c1024 rep 1 (seed 331)
+[2026-10-24 16:38:14] [dep8x2] -> 21199.8 tok/s, TPOT 38.38 ms, failed 0, pod split [1008.0, 1040.0], preempt [0.0, 0.0]
+[2026-10-24 16:38:26] [dep8x2] run T2_p4096x256_c256 rep 1 (seed 351)
+[2026-10-24 16:39:21] [dep8x2] -> 3190.3 tok/s, TPOT 41.68 ms, failed 0, pod split [199.0, 185.0], preempt [0.0, 0.0]
+[2026-10-24 16:39:34] [dep8x2] run T1_w2_500x512_c1024 rep 2 (seed 332)
+[2026-10-24 16:40:46] [dep8x2] -> 20566.0 tok/s, TPOT 38.83 ms, failed 0, pod split [988.0, 1060.0], preempt [0.0, 0.0]
+[2026-10-24 16:40:58] [dep8x2] run T1_w2_500x512_c1024 rep 3 (seed 333)
+[2026-10-24 16:42:06] [dep8x2] -> 22147.0 tok/s, TPOT 37.77 ms, failed 0, pod split [990.0, 1058.0], preempt [0.0, 0.0]
+[2026-10-24 16:42:16] [dep8x2] warmup+tests took 414s (6.9 min)
+[2026-10-24 16:42:18] ===== config dep8x2 DONE in 22 min, log errors {'dep8x2-0': 0, 'dep8x2-1': 0} =====
+[2026-10-24 16:42:18] [dep8x2] delete workload
+[2026-10-24 16:42:58] ALL DONE

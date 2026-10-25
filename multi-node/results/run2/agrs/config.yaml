@@ -1,0 +1,173 @@
+# DEP16 + AgRs · DeepSeek-V3 FP8 · vLLM v0.32.0
+#   形态：DP16 + EP16，2 节点 × 8 × B300 跨节点单实例，每节点 1 Pod × 8 卡；hybrid-lb（两个节点都对外）。
+#     dep16-0 = rank 0-7（DP 协调者）
+#     dep16-1 = rank 8-15（等协调者握手端口开了再起）
+#   资源名：dep16。
+#   角色：AgRs（allgather_reducescatter）对照基线，与 dep16-deepep-v2-hybrid.yaml 做同口径比较。
+#   历史数据（总并发 1024，W1 = 1000/1000）：14,796 tok/s、TPOT 56.3 ms（README.md 附录 B.2）。
+#     注意：这组数据是**不带 NCCL_IB_TC**（也没有 NCCL_CROSS_NIC / NCCL_PXN_DISABLE / NCCL_IB_HCA）的旧配置测的
+#     （batch 上限与本文件一致，均为默认 16384）；本文件已加上 NCCL_IB_TC=104，**尚未重测**，不能直接沿用。
+#
+# 部署：   kubectl apply -f dep16-agrs.yaml
+# 日志：   kubectl logs -f dep16-0
+# 验证：   kubectl exec dep16-0 -- curl -s http://dep16-api:8000/v1/models
+# 删除：   kubectl delete -f dep16-agrs.yaml
+#
+# 备注：
+#   - 除 NCCL_IB_TC 外，配置对应 2026-10-22 测基线时的那一版
+#     （old/dep16.yaml.bak-agrs-era）；不用 DeepEP，因此没有 NVSHMEM / DeepEP / ibstat 等任何相关设置。
+#   - 网络环境：只设 NCCL_IB_TC=104，**没有** NCCL_CROSS_NIC / NCCL_PXN_DISABLE / NCCL_IB_HCA（已注释掉）：加上它们之后，
+#     AgRs 在并发 1024 满载时先变慢再崩溃（run1 中连续两次，根因未查明）。所以 AgRs 与 DeepEP 配置的网络环境并不完全一致
+#     （DeepEP 配置仍设这三项），对比时要说明这一点。
+#   - batch 上限用 vLLM 默认的 16384（hybrid 只能 8192），8192 的对照版本：experiments/dep16-agrs-8192.yaml。
+#     DeepEP v2 设了 NCCL_IB_TC 并因此快了约 4 倍，AgRs 也走跨节点 RoCE，可能同样受益，需要重测；重测结果和旧基线分开记录。
+#   - 本文件是精简版，**尚未单独部署验证过**（除 NCCL_IB_TC 外，配置取自测基线的那一版，并与其逐项核对；只加 NCCL_IB_TC 后的稳定性还没有验证）。
+---
+# headless Service：StatefulSet 稳定 DNS（dep16-0.dep16-headless 等）。
+# 0 号还没 Ready 时，1 号也要能解析到它（publishNotReadyAddresses）。
+apiVersion: v1
+kind: Service
+metadata:
+  name: dep16-headless
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector:
+    app: dep16
+  ports:
+    - name: http
+      port: 8000
+---
+# 对外入口和压测入口：连接级在两个 Pod 间分流。
+# hybrid-lb 下每个节点的 API server 只调度本节点的 8 个 rank，所以两个 Pod 都必须在
+# Service 后面，请求才能铺满 16 个 rank。
+apiVersion: v1
+kind: Service
+metadata:
+  name: dep16-api
+spec:
+  selector:
+    app: dep16
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dep16
+spec:
+  serviceName: dep16-headless
+  replicas: 2
+  # 必须 Parallel：默认 OrderedReady 会死锁（0 号就绪要等 1 号的引擎注册，1 号启动又要等 0 号 Ready）。
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: dep16
+  template:
+    metadata:
+      labels:
+        app: dep16
+      annotations:
+        # 8 张 RoCE 网卡挂进 Pod（每 GPU 一条 rail，GPU i <-> mlx5_2i）。
+        k8s.v1.cni.cncf.io/networks: >-
+          roce-net-fabric0@fabric0,
+          roce-net-fabric2@fabric2,
+          roce-net-fabric4@fabric4,
+          roce-net-fabric6@fabric6,
+          roce-net-fabric8@fabric8,
+          roce-net-fabric10@fabric10,
+          roce-net-fabric12@fabric12,
+          roce-net-fabric14@fabric14
+    spec:
+      nodeSelector:
+        doks.digitalocean.com/gpu-brand: nvidia
+      tolerations:
+        - key: nvidia.com/gpu
+          operator: Exists
+          effect: NoSchedule
+      volumes:
+        # 节点本地缓存：HF 权重、vLLM / DeepGEMM / Triton JIT 缓存。Pod 重建不丢，节点回收即丢。
+        - name: root-cache
+          hostPath:
+            path: /root/.cache
+            type: DirectoryOrCreate
+        # NCCL / 多进程共享内存；容器默认值太小。
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 128Gi
+      containers:
+        - name: server
+          image: vllm/vllm-openai:v0.32.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          command: ["/bin/bash", "-lc"]
+          args:
+            - |
+              set -ex
+
+              # ---------- ① 环境 ----------
+              export GLOO_SOCKET_IFNAME=eth0
+              export NCCL_SOCKET_IFNAME=eth0
+              export NCCL_IB_GID_INDEX=3
+              # RoCE 流量类别（本集群约定值）；与 DeepEP 的配置保持一致，保证对比公平。
+              export NCCL_IB_TC=104
+              # 下面三项在 AgRs 上暂时注释掉：加上它们之后，AgRs 在并发 1024 满载时先变慢再崩溃（run1 中连续两次，根因未查明）。
+              # 因此 AgRs 与 DeepEP 配置的网络环境不再完全一致：DeepEP 配置仍设置这三项（NCCL_IB_TC=104 两边都设）。
+              # export NCCL_CROSS_NIC=1
+              # export NCCL_PXN_DISABLE=1
+              # export NCCL_IB_HCA="=mlx5_0:1,mlx5_2:1,mlx5_4:1,mlx5_6:1,mlx5_8:1,mlx5_10:1,mlx5_12:1,mlx5_14:1"
+              export CUDA_CACHE_PATH=/root/.cache/nv-computecache
+              export TRITON_CACHE_DIR=/root/.cache/triton
+              export VLLM_ENGINE_READY_TIMEOUT_S=3600
+
+              # DP 协调者（0 号）地址：headless DNS。
+              DPADDR=dep16-0.dep16-headless
+              ORD=${HOSTNAME##*-}
+
+              # ---------- ② 权重（节点本地缓存，已缓存则秒过） ----------
+              hf download deepseek-ai/DeepSeek-V3
+
+              # ---------- ③ 起服（按 Pod 序号分流；exec 让 vllm 成为容器主进程） ----------
+              COMMON="--trust-remote-code --enable-expert-parallel \
+                --data-parallel-size 16 --data-parallel-size-local 8 \
+                --data-parallel-address $DPADDR --data-parallel-rpc-port 13345 \
+                --data-parallel-hybrid-lb --all2all-backend allgather_reducescatter \
+                --no-enable-prefix-caching --enable-auto-tool-choice \
+                --tool-call-parser deepseek_v3 \
+                --chat-template /vllm-workspace/examples/tool_chat_template_deepseekv3.jinja \
+                --reasoning-parser deepseek_v3"
+              if [ "$ORD" = "0" ]; then
+                exec vllm serve deepseek-ai/DeepSeek-V3 $COMMON
+              else
+                # 等协调者的握手端口（vLLM 初始化期间一直监听）。
+                until bash -c "exec 3<>/dev/tcp/$DPADDR/13345" 2>/dev/null; do sleep 5; done
+                exec vllm serve deepseek-ai/DeepSeek-V3 $COMMON --data-parallel-start-rank 8
+              fi
+          securityContext:
+            capabilities:
+              # 允许锁内存，供 RDMA 用；不需要 privileged。
+              add:
+                - IPC_LOCK
+          volumeMounts:
+            - name: root-cache
+              mountPath: /root/.cache
+            - name: dshm
+              mountPath: /dev/shm
+          resources:
+            # 每 Pod 独占一个节点的 8 GPU + 8 RoCE 网卡。
+            limits: &res
+              nvidia.com/gpu: "8"
+              rdma/fabric0: 10
+              rdma/fabric2: 10
+              rdma/fabric4: 10
+              rdma/fabric6: 10
+              rdma/fabric8: 10
+              rdma/fabric10: 10
+              rdma/fabric12: 10
+              rdma/fabric14: 10
+            requests: *res

@@ -1,0 +1,62 @@
+[
+ {
+  "q": "What is 17 * 23? Answer with just the number.",
+  "expect": "391",
+  "answer": "391",
+  "ok": true
+ },
+ {
+  "q": "What is the capital of France? Answer with one word.",
+  "expect": "paris",
+  "answer": "Paris",
+  "ok": true
+ },
+ {
+  "q": "How many days are in a leap year? Answer with just the number.",
+  "expect": "366",
+  "answer": "366",
+  "ok": true
+ },
+ {
+  "q": "What is the chemical symbol for gold? Answer with one word.",
+  "expect": "au",
+  "answer": "Au",
+  "ok": true
+ },
+ {
+  "q": "What is 144 divided by 12? Answer with just the number.",
+  "expect": "12",
+  "answer": "12",
+  "ok": true
+ },
+ {
+  "q": "Who wrote Romeo and Juliet? Answer with just the name.",
+  "expect": "shakespeare",
+  "answer": "Shakespeare",
+  "ok": true
+ },
+ {
+  "q": "What is the square root of 81? Answer with just the number.",
+  "expect": "9",
+  "answer": "9",
+  "ok": true
+ },
+ {
+  "q": "Which planet is known as the Red Planet? Answer with one word.",
+  "expect": "mars",
+  "answer": "Mars",
+  "ok": true
+ },
+ {
+  "q": "What is 2 to the power of 10? Answer with just the number.",
+  "expect": "1024",
+  "answer": "1024",
+  "ok": true
+ },
+ {
+  "q": "Translate 'thank you' to Spanish. Answer with one or two words.",
+  "expect": "gracias",
+  "answer": "Gracias",
+  "ok": true
+ }
+]
